@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>クルマの維持費 かんたん計算機｜日常デバッグ学会</title><meta name="description" content="駐車場代・車検・ガソリン代などを入れると、月いくらかすぐ出ます。最初の数字はヤリスハイブリッドの実例。">
+<meta property="og:type" content="website"><meta property="og:title" content="クルマの維持費 かんたん計算機">
+<meta property="og:description" content="駐車場代・車検・ガソリン代などを入れると、月いくらかすぐ出ます。最初の数字はヤリスハイブリッドの実例。"><meta property="og:url" content="https://nichijo-debug-release.github.io/quiz/k/kuruma/">
+<meta property="og:image" content="https://nichijo-debug-release.github.io/quiz/k/kuruma/og.png"><meta name="twitter:card" content="summary_large_image">
+</head><body><main style="max-width:640px;margin:0 auto">
+<h1 style="font-size:19px;margin:14px 12px 4px">クルマの維持費 かんたん計算機</h1>
+<p style="font-size:14px;margin:0 12px 10px;line-height:1.6">数字を書きかえると、月いくらかすぐ変わります。</p>
+
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:#222;font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif}
+#out{position:sticky;top:0;z-index:2;background:#1f5c4a;color:#fff;padding:8px 12px;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px}
+#out b{font-size:26px;font-variant-numeric:tabular-nums}
+#out span{font-size:13px}
+#msg{flex-basis:100%;font-size:13px;color:#ffe08a}
+#msg:empty{display:none}
+#f{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:4px 18px;padding:8px 12px}
+#f label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;min-height:36px;border-bottom:1px solid #eee}
+#f i{font-style:normal;white-space:nowrap}
+#f input{width:88px;height:30px;font-size:16px;text-align:right;border:1px solid #999;border-radius:5px;padding:0 6px;margin-right:4px;background:#fff;color:#222}
+#f input:focus{outline:2px solid #1f5c4a}
+#f em{display:inline-block;width:32px;font-style:normal;color:#555}
+#foot{padding:2px 12px 12px;font-size:12px;color:#555;line-height:1.6}
+#foot button{font-size:13px;padding:6px 12px;border:1px solid #1f5c4a;border-radius:5px;background:#fff;color:#1f5c4a;cursor:pointer}
+</style>
+<div id="out" aria-live="polite"><span>クルマの維持費</span><b id="m"></b><span id="y"></span><span id="p"></span><div id="msg"></div></div>
+<div id="f"></div>
+<div id="foot"><button id="b" type="button"></button><br>
+最初の数字は、筆者のヤリスハイブリッドの例です。かからない項目は0に。急な修理代は含みません。入力した数字はどこにも送られません。</div>
+<script>
+(function(){
+  // [名前, 表示, 単位, 筆者の例]
+  var D=[["park","駐車場代（1か月）","円",10000],["km","走る距離（1年）","km",3000],
+    ["price","車の値段","円",1000000],["years","何年乗る？","年",10],
+    ["ins","任意保険（1年）","円",20000],["tax","自動車税（1年）","円",30500],
+    ["shaken","車検（1回・2年ごと）","円",150000],["check","1年点検（1年）","円",20000],
+    ["tire","タイヤ交換（1回）","円",50000],["tyears","タイヤは何年もつ？","年",5],
+    ["nenpi","燃費（1Lで走る距離）","km",25],["gas","ガソリン（1L）","円",160]];
+  var $=function(i){return document.getElementById(i)},f=$("f");
+  function num(s){ // 全角・カンマも受ける。読めない文字は NaN
+    s=s.replace(/[０-９．]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248)}).replace(/[,，、\s]/g,"");
+    return s===""?0:/^\d*\.?\d+$|^\d+\.$/.test(s)?parseFloat(s):NaN;
+  }
+  function yen(n){return Math.round(n).toLocaleString("ja-JP")}
+  D.forEach(function(d){
+    var l=document.createElement("label");
+    l.innerHTML=d[1]+'<i><input id="'+d[0]+'" inputmode="decimal" autocomplete="off"><em>'+d[2]+"</em></i>";
+    f.appendChild(l);
+    var e=$(d[0]);
+    e.oninput=calc;
+    e.onfocus=function(){e.select()};
+    e.onblur=function(){var n=num(e.value);if(!isNaN(n))e.value=n.toLocaleString("ja-JP")};
+  });
+  function isSample(){return D.every(function(d){return num($(d[0]).value)===d[3]})}
+  function calc(){
+    var v={},bad="";
+    D.forEach(function(d){v[d[0]]=num($(d[0]).value);if(isNaN(v[d[0]])&&!bad)bad="「"+d[1]+"」は数字で入れてください"});
+    if(!bad&&v.price>0&&!v.years)bad="「何年乗る？」を入れてください";
+    if(!bad&&v.tire>0&&!v.tyears)bad="「タイヤは何年もつ？」を入れてください";
+    if(!bad&&v.km>0&&v.gas>0&&!v.nenpi)bad="「燃費」を入れてください";
+    $("msg").textContent=bad;
+    $("b").textContent=isSample()?"全部0にして入れる":"筆者の例にもどす";
+    if(bad){$("m").textContent="月 —円";$("y").textContent=$("p").textContent="";return}
+    var fuel=v.nenpi?v.km/v.nenpi*v.gas:0;
+    var t=v.park*12+(v.years?v.price/v.years:0)+v.ins+v.tax+v.shaken/2+v.check+(v.tyears?v.tire/v.tyears:0)+fuel;
+    $("m").textContent="月 約"+yen(t/12)+"円";
+    $("y").textContent="年 約"+yen(t)+"円";
+    $("p").textContent=t>0?"うちガソリン代 "+Math.round(fuel/t*100)+"%":"";
+  }
+  function fill(z){D.forEach(function(d){$(d[0]).value=z?"0":d[3].toLocaleString("ja-JP")});calc()}
+  $("b").onclick=function(){fill(isSample())};
+  fill(false);
+})();
+</script>
+<p style="font-size:14px;margin:8px 12px 32px;line-height:1.7"><a href="https://note.com/ryosukewexer/n/n927ef56a40b4" style="color:#1f5c4a">元の記事：ヤリスハイブリッドの維持費は年39万円・月3.3万円</a><br>日常デバッグ学会</p>
+</main></body></html>
