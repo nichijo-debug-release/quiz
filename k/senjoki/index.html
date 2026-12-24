@@ -34,7 +34,7 @@ html,body{margin:0;background:#fff;color:#222;font-family:"Hiragino Sans","Yu Go
 (function(){
   // [名前, 表示, 単位, 最初の数字（null は空欄）]
   var D=[["body","本体の値段","円",5000],["more","いっしょに買う物","円",0],
-    ["save","1回で浮くお金","円",null],["times","1か月に使う回数","回",null]];
+    ["save","1回で浮くお金（洗車代・クリーニング代など）","円",null],["times","1か月に使う回数","回",null]];
   var $=function(i){return document.getElementById(i)},f=$("f");
   function num(s){ // 全角・カンマも受ける。読めない文字は NaN
     s=s.replace(/[０-９．]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248)}).replace(/[,，、\s]/g,"");
