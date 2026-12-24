@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>加湿器の電気代 気化式とスチーム式 計算機｜日常デバッグ学会</title><meta name="description" content="使う時間と電気の単価を入れると、気化式とスチーム式の電気代の差がすぐ出ます。">
+<meta property="og:type" content="website"><meta property="og:title" content="加湿器の電気代 気化式とスチーム式 計算機">
+<meta property="og:description" content="使う時間と電気の単価を入れると、気化式とスチーム式の電気代の差がすぐ出ます。"><meta property="og:url" content="https://nichijo-debug-release.github.io/quiz/k/kashitsuki/">
+<meta property="og:image" content="https://nichijo-debug-release.github.io/quiz/k/kashitsuki/og.png"><meta name="twitter:card" content="summary_large_image">
+</head><body><main style="max-width:640px;margin:0 auto">
+<h1 style="font-size:19px;margin:14px 12px 4px">加湿器の電気代 気化式とスチーム式 計算機</h1>
+<p style="font-size:14px;margin:0 12px 10px;line-height:1.6">数字を書きかえると、電気代の差がすぐ変わります。</p>
+
+<style> から </script> までをHTML欄に入れる -->
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:#222;font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif}
+#out{position:sticky;top:0;z-index:2;background:#1f5c4a;color:#fff;padding:8px 12px;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px}
+#out b{font-size:26px;font-variant-numeric:tabular-nums}
+#out span{font-size:13px}
+#msg{flex-basis:100%;font-size:13px;color:#ffe08a}
+#msg:empty{display:none}
+#f{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:4px 18px;padding:8px 12px}
+#f label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;min-height:36px;border-bottom:1px solid #eee}
+#f i{font-style:normal;white-space:nowrap}
+#f input{width:88px;height:30px;font-size:16px;text-align:right;border:1px solid #999;border-radius:5px;padding:0 6px;margin-right:4px;background:#fff;color:#222}
+#f input:focus{outline:2px solid #1f5c4a}
+#f em{display:inline-block;width:32px;font-style:normal;color:#555}
+#foot{padding:2px 12px 12px;font-size:12px;color:#555;line-height:1.6}
+#foot button{font-size:13px;padding:6px 12px;border:1px solid #1f5c4a;border-radius:5px;background:#fff;color:#1f5c4a;cursor:pointer}
+#a,#s{flex-basis:100%}
+</style>
+<div id="out" aria-live="polite"><span>電気代の差</span><b id="m"></b><span id="a"></span><span id="s"></span><div id="msg"></div></div>
+<div id="f"></div>
+<div id="foot"><button id="b" type="button"></button><br>
+本体の値段とW数は、元の記事でくらべた2台の数字です。時間・月数・年数は仮の数字なので、使い方に合わせてください。電気の単価は検針票で分かります。スチーム式は沸かしはじめにもっと電気を使うので、実際は少し高くなります。</div>
+<script>
+(function(){
+  // [名前, 表示, 単位, 最初の数字（null は空欄）]
+  var D=[["h","1日に使う時間","時間",8],["mo","1年に使う月数","か月",4],
+    ["yr","何年使う？","年",5],["tan","電気の単価（1kWh）","円",31.2],
+    ["kw","気化式の消費電力","W",8],["sw","スチーム式の消費電力","W",410],
+    ["kp","気化式の本体","円",24000],["sp","スチーム式の本体","円",24000],
+    ["filt","気化式の交換部品（1年）","円",0]];
+  var $=function(i){return document.getElementById(i)},f=$("f");
+  function num(s){ // 全角・カンマも受ける。読めない文字は NaN
+    s=s.replace(/[０-９．]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248)}).replace(/[,，、\s]/g,"");
+    return s===""?0:/^\d*\.?\d+$|^\d+\.$/.test(s)?parseFloat(s):NaN;
+  }
+  function yen(n){return Math.round(n).toLocaleString("ja-JP")}
+  function show(d){return d[3]===null?"":d[3].toLocaleString("ja-JP")}
+  D.forEach(function(d){
+    var l=document.createElement("label");
+    l.innerHTML=d[1]+'<i><input id="'+d[0]+'" inputmode="decimal" autocomplete="off"><em>'+d[2]+"</em></i>";
+    f.appendChild(l);
+    var e=$(d[0]);
+    e.oninput=calc;
+    e.onfocus=function(){e.select()};
+    e.onblur=function(){var n=num(e.value);if(e.value.trim()!==""&&!isNaN(n))e.value=n.toLocaleString("ja-JP")};
+  });
+  function isFirst(){return D.every(function(d){return num($(d[0]).value)===(d[3]||0)})}
+  function read(){ // 読めない文字があれば最初の1つを知らせる
+    var v={bad:""};
+    D.forEach(function(d){v[d[0]]=num($(d[0]).value);if(isNaN(v[d[0]])&&!v.bad)v.bad="「"+d[1]+"」は数字で入れてください"});
+    return v;
+  }
+  function calc(){
+    var v=read(),bad=v.bad;
+    if(!bad&&v.h>24)bad="「1日に使う時間」は24までで入れてください";
+    if(!bad&&v.mo>12)bad="「1年に使う月数」は12までで入れてください";
+    $("msg").textContent=bad;
+    $("b").textContent=isFirst()?"全部消して入れる":"最初の数字にもどす";
+    if(bad){$("m").textContent="月 —円";$("a").textContent=$("s").textContent="";return}
+    var e=function(w){return w/1000*v.h*30*v.tan}, ka=e(v.kw), st=e(v.sw), n=v.mo*v.yr;
+    $("m").textContent="月 約"+yen(Math.abs(st-ka))+"円";
+    var row=function(name,m,all){return name+" 月"+yen(m)+"円"+(v.yr?"／"+v.yr+"年で本体こみ"+yen(all)+"円":"")};
+    $("a").textContent=row("気化式",ka,v.kp+ka*n+v.filt*v.yr);
+    $("s").textContent=row("スチーム式",st,v.sp+st*n);
+  }
+  function fill(z){D.forEach(function(d){$(d[0]).value=z?"":show(d)});calc()}
+  $("b").onclick=function(){fill(isFirst())};
+  fill(false);
+})();
+</script>
+<section style="margin:4px 12px 14px;padding:10px 12px;background:#eef5f2;border-radius:8px;font-size:13px;line-height:1.8;color:#333">
+<b style="color:#1f5c4a">安心して使っていただくために</b>
+<ul style="margin:2px 0 0;padding-left:1.3em">
+<li>入力した数字は、どこにも送られず、保存もされません。</li>
+<li>名前やメールアドレスを入れる欄はありません。</li>
+<li>広告や、よそのサイトの部品は使っていません。</li>
+<li>リンク先は、筆者のnoteの記事だけです。</li>
+</ul></section>
+<p style="font-size:14px;margin:8px 12px 32px;line-height:1.7"><a href="https://note.com/ryosukewexer/n/n58c5994d2d60" style="color:#1f5c4a">元の記事：【加湿器 比較】気化式 vs スチーム式どっちが正解？</a><br>日常デバッグ学会</p>
+</main></body></html>
