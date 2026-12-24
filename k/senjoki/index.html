@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>高圧洗浄機 何回で元が取れる？ 計算機｜日常デバッグ学会</title><meta name="description" content="本体の値段と、1回で浮くお金を入れると、何回使えば元が取れるかすぐ出ます。">
+<meta property="og:type" content="website"><meta property="og:title" content="高圧洗浄機 何回で元が取れる？ 計算機">
+<meta property="og:description" content="本体の値段と、1回で浮くお金を入れると、何回使えば元が取れるかすぐ出ます。"><meta property="og:url" content="https://nichijo-debug-release.github.io/quiz/k/senjoki/">
+<meta property="og:image" content="https://nichijo-debug-release.github.io/quiz/k/senjoki/og.png"><meta name="twitter:card" content="summary_large_image">
+</head><body><main style="max-width:640px;margin:0 auto">
+<h1 style="font-size:19px;margin:14px 12px 4px">高圧洗浄機 何回で元が取れる？ 計算機</h1>
+<p style="font-size:14px;margin:0 12px 10px;line-height:1.6">数字を入れると、何回使えば元が取れるかすぐ出ます。</p>
+
+<style> から </script> までをHTML欄に入れる -->
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;background:#fff;color:#222;font-family:"Hiragino Sans","Yu Gothic UI","Meiryo",sans-serif}
+#out{position:sticky;top:0;z-index:2;background:#1f5c4a;color:#fff;padding:8px 12px;display:flex;flex-wrap:wrap;align-items:baseline;gap:0 14px}
+#out b{font-size:26px;font-variant-numeric:tabular-nums}
+#out span{font-size:13px}
+#msg{flex-basis:100%;font-size:13px;color:#ffe08a}
+#msg:empty{display:none}
+#f{display:grid;grid-template-columns:repeat(auto-fit,minmax(235px,1fr));gap:4px 18px;padding:8px 12px}
+#f label{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:13px;min-height:36px;border-bottom:1px solid #eee}
+#f i{font-style:normal;white-space:nowrap}
+#f input{width:88px;height:30px;font-size:16px;text-align:right;border:1px solid #999;border-radius:5px;padding:0 6px;margin-right:4px;background:#fff;color:#222}
+#f input:focus{outline:2px solid #1f5c4a}
+#f em{display:inline-block;width:32px;font-style:normal;color:#555}
+#foot{padding:2px 12px 12px;font-size:12px;color:#555;line-height:1.6}
+#foot button{font-size:13px;padding:6px 12px;border:1px solid #1f5c4a;border-radius:5px;background:#fff;color:#1f5c4a;cursor:pointer}
+</style>
+<div id="out" aria-live="polite"><span id="t"></span><b id="m"></b><span id="y"></span><div id="msg"></div></div>
+<div id="f"></div>
+<div id="foot"><button id="b" type="button"></button><br>
+本体の5,000円は、筆者が2023年に買ったときの値段です。いまの値段に書きかえてください。「1回で浮くお金」は、洗車場や靴のクリーニングに払っていた額から、洗剤代を引いた額を入れてください。</div>
+<script>
+(function(){
+  // [名前, 表示, 単位, 最初の数字（null は空欄）]
+  var D=[["body","本体の値段","円",5000],["more","いっしょに買う物","円",0],
+    ["save","1回で浮くお金","円",null],["times","1か月に使う回数","回",null]];
+  var $=function(i){return document.getElementById(i)},f=$("f");
+  function num(s){ // 全角・カンマも受ける。読めない文字は NaN
+    s=s.replace(/[０-９．]/g,function(c){return String.fromCharCode(c.charCodeAt(0)-65248)}).replace(/[,，、\s]/g,"");
+    return s===""?0:/^\d*\.?\d+$|^\d+\.$/.test(s)?parseFloat(s):NaN;
+  }
+  function yen(n){return Math.round(n).toLocaleString("ja-JP")}
+  function show(d){return d[3]===null?"":d[3].toLocaleString("ja-JP")}
+  D.forEach(function(d){
+    var l=document.createElement("label");
+    l.innerHTML=d[1]+'<i><input id="'+d[0]+'" inputmode="decimal" autocomplete="off"><em>'+d[2]+"</em></i>";
+    f.appendChild(l);
+    var e=$(d[0]);
+    e.oninput=calc;
+    e.onfocus=function(){e.select()};
+    e.onblur=function(){var n=num(e.value);if(e.value.trim()!==""&&!isNaN(n))e.value=n.toLocaleString("ja-JP")};
+  });
+  function isFirst(){return D.every(function(d){return num($(d[0]).value)===(d[3]||0)})}
+  function read(){ // 読めない文字があれば最初の1つを知らせる
+    var v={bad:""};
+    D.forEach(function(d){v[d[0]]=num($(d[0]).value);if(isNaN(v[d[0]])&&!v.bad)v.bad="「"+d[1]+"」は数字で入れてください"});
+    return v;
+  }
+  function calc(){
+    var v=read(),bad=v.bad,c=v.body+v.more;
+    if(!bad&&!c)bad="「本体の値段」を入れてください";
+    $("msg").textContent=bad;
+    $("b").textContent=isFirst()?"全部消して入れる":"最初の数字にもどす";
+    $("t").textContent="元が取れるまで";$("y").textContent="";
+    if(bad){$("m").textContent="—回";return}
+    if(!v.save){ // まだ空欄：逆に「1回いくら浮けばよいか」を出す
+      $("t").textContent="10回で元を取るには";$("m").textContent="1回 約"+yen(Math.ceil(c/10))+"円";
+      $("y").textContent="浮けばOK。下に「1回で浮くお金」を入れると、何回かが出ます";return;
+    }
+    var n=Math.ceil(c/v.save);
+    $("m").textContent=yen(n)+"回";
+    if(v.times){var k=Math.ceil(n/v.times);$("y").textContent="約"+yen(k)+"か月"+(k>12?"（約"+(Math.round(k/1.2)/10)+"年）":"")}
+    else $("y").textContent="「1か月に使う回数」を入れると、何か月かも出ます";
+  }
+  function fill(z){D.forEach(function(d){$(d[0]).value=z?"":show(d)});calc()}
+  $("b").onclick=function(){fill(isFirst())};
+  fill(false);
+})();
+</script>
+<section style="margin:4px 12px 14px;padding:10px 12px;background:#eef5f2;border-radius:8px;font-size:13px;line-height:1.8;color:#333">
+<b style="color:#1f5c4a">安心して使っていただくために</b>
+<ul style="margin:2px 0 0;padding-left:1.3em">
+<li>入力した数字は、どこにも送られず、保存もされません。</li>
+<li>名前やメールアドレスを入れる欄はありません。</li>
+<li>広告や、よそのサイトの部品は使っていません。</li>
+<li>リンク先は、筆者のnoteの記事だけです。</li>
+</ul></section>
+<p style="font-size:14px;margin:8px 12px 32px;line-height:1.7"><a href="https://note.com/ryosukewexer/n/n623dadedbfd1" style="color:#1f5c4a">元の記事：コードレス高圧洗浄機でスニーカーが新品級に！</a><br>日常デバッグ学会</p>
+</main></body></html>
